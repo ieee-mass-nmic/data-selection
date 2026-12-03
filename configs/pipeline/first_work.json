@@ -1,0 +1,51 @@
+{
+  "data": {
+    "manifest": "configs/data/seven_sources.hf.json",
+    "output_dir": "$PCU_HOME/data/seven-sources-v2",
+    "cache_dir": "$PCU_HOME/datasets",
+    "strict_paper": true,
+    "require_semantic_review": true,
+    "semantic_review_policy": "adjudicated"
+  },
+  "model": "meta-llama/Llama-2-7b-hf",
+  "pefts": [
+    "L-r8-qv",
+    "L-r16-qkvo",
+    "L-r8-mlp",
+    "IA3-attnmlp",
+    "AD-b64"
+  ],
+  "budgets": [
+    0.1
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "offline": {
+    "device": "cuda",
+    "semantic_model": "sentence-transformers/all-mpnet-base-v2",
+    "feature_batch_size": 64,
+    "max_len": 1024,
+    "q_hi_total": 10000,
+    "q_hi_eval": 200,
+    "global_seed": 0
+  },
+  "target": {
+    "max_steps": 1000,
+    "batch_size": 16,
+    "dtype": "bfloat16",
+    "world_size": 8,
+    "gradient_accumulation_steps": 1,
+    "attn_implementation": "flash_attention_2",
+    "length_bucketing": true,
+    "gradient_checkpointing": true
+  },
+  "evaluation": {
+    "max_new_tokens": 256,
+    "max_len": 1024,
+    "code_samples": 20,
+    "code_temperature": 0.2
+  }
+}

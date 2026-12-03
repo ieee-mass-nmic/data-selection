@@ -1,0 +1,134 @@
+{
+  "seed": 0,
+  "sources": {
+    "flan": {
+      "path": "$PCU_EXPORTS/flan.jsonl",
+      "revision": "6845b1b3b53c6d5c5b1e49767ed759df3fc246cc",
+      "quota": 130000,
+      "stratum_key": "_task_name",
+      "on_stratum_shortfall": "error",
+      "file_sampling": {
+        "method": "one_uniform_shard_per_release_partition",
+        "seed": 0,
+        "partition_shards": {
+          "cot_fsopt_data": 1,
+          "cot_zsopt_data": 1,
+          "dialog_fsopt_data": 63,
+          "dialog_zsopt_data": 7,
+          "flan_fsnoopt_data": 165,
+          "flan_fsopt_data": 395,
+          "flan_zsnoopt_data": 78,
+          "flan_zsopt_data": 83,
+          "niv2_fsopt_data": 66,
+          "niv2_zsopt_data": 18,
+          "t0_fsnoopt_data": 284,
+          "t0_fsopt_data": 741,
+          "t0_zsnoopt_data": 124,
+          "t0_zsopt_data": 131
+        },
+        "scope": "Proportions are computed within these pinned shards, not the full FLAN release."
+      },
+      "source_shards": [
+        "cot_fsopt_data/part.0.parquet",
+        "cot_zsopt_data/part.0.parquet",
+        "dialog_fsopt_data/part.10.parquet",
+        "dialog_zsopt_data/part.2.parquet",
+        "flan_fsnoopt_data/part.68.parquet",
+        "flan_fsopt_data/part.321.parquet",
+        "flan_zsnoopt_data/part.55.parquet",
+        "flan_zsopt_data/part.43.parquet",
+        "niv2_fsopt_data/part.64.parquet",
+        "niv2_zsopt_data/part.3.parquet",
+        "t0_fsnoopt_data/part.199.parquet",
+        "t0_fsopt_data/part.563.parquet",
+        "t0_zsnoopt_data/part.113.parquet",
+        "t0_zsopt_data/part.46.parquet"
+      ]
+    },
+    "openorca": {
+      "revision": "aaeb685926c8fcd0931ff94535ce6de3a94ca105",
+      "quota": 85000,
+      "files": [
+        {
+          "path": "$PCU_EXPORTS/openorca_gpt4.jsonl",
+          "stratum": "gpt4"
+        },
+        {
+          "path": "$PCU_EXPORTS/openorca_gpt35.jsonl",
+          "stratum": "gpt35"
+        }
+      ],
+      "on_stratum_shortfall": "error"
+    },
+    "tulu": {
+      "path": "$PCU_EXPORTS/tulu.jsonl",
+      "revision": "0bc269ee0506b425634c9f2141a44377eef89e77",
+      "quota": 50000,
+      "stratum_key": "dataset",
+      "on_stratum_shortfall": "error"
+    },
+    "oasst1": {
+      "path": "$PCU_EXPORTS/oasst1.jsonl",
+      "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+      "quota": 5000
+    },
+    "codealpaca": {
+      "path": "$PCU_EXPORTS/codealpaca.jsonl",
+      "revision": "152bb5e9a29651266b018106053980070a0521a1",
+      "quota": 15000
+    },
+    "dolly": {
+      "path": "$PCU_EXPORTS/dolly.jsonl",
+      "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+      "quota": 10000
+    },
+    "wizardlm": {
+      "path": "$PCU_EXPORTS/wizardlm.jsonl",
+      "revision": "16b48bd8eecad79d4f42e1ab641db317e1b27443",
+      "quota": 5000
+    }
+  },
+  "tasks": {
+    "gsm8k": {
+      "train": {
+        "path": "$PCU_EXPORTS/gsm8k_train.jsonl"
+      },
+      "eval": {
+        "path": "$PCU_EXPORTS/gsm8k_eval.jsonl"
+      },
+      "sketch_size": 32
+    },
+    "humaneval": {
+      "eval": {
+        "path": "$PCU_EXPORTS/humaneval_eval.jsonl"
+      },
+      "sketch_size": 32
+    },
+    "mmlu": {
+      "train": {
+        "path": "$PCU_EXPORTS/mmlu_train.jsonl"
+      },
+      "eval": {
+        "path": "$PCU_EXPORTS/mmlu_eval.jsonl"
+      },
+      "sketch_size": 32
+    },
+    "tydiqa": {
+      "train": {
+        "path": "$PCU_EXPORTS/tydiqa_train.jsonl"
+      },
+      "eval": {
+        "path": "$PCU_EXPORTS/tydiqa_eval.jsonl"
+      },
+      "sketch_size": 32
+    }
+  },
+  "humaneval_sketch": {
+    "mbpp": {
+      "path": "$PCU_EXPORTS/mbpp_train.jsonl",
+      "revision": "4bb6404f",
+      "id_key": "task_id"
+    }
+  },
+  "description": "Local-export template for custom data preparation. Strict paper runs require the official pinned HF task inputs in seven_sources.hf.json."
+}

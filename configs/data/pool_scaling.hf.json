@@ -1,0 +1,316 @@
+{
+  "seed": 0,
+  "description": "One-million-row seven-source pool for candidate-pool scaling; pinned releases and conversion rules shared with the 300K pool.",
+  "sources": {
+    "flan": {
+      "hf": {
+        "path": "Open-Orca/FLAN",
+        "revision": "6845b1b3b53c6d5c5b1e49767ed759df3fc246cc",
+        "split": "train",
+        "partition_shards": {
+          "cot_fsopt_data": 1,
+          "cot_zsopt_data": 1,
+          "dialog_fsopt_data": 63,
+          "dialog_zsopt_data": 7,
+          "flan_fsnoopt_data": 165,
+          "flan_fsopt_data": 395,
+          "flan_zsnoopt_data": 78,
+          "flan_zsopt_data": 83,
+          "niv2_fsopt_data": 66,
+          "niv2_zsopt_data": 18,
+          "t0_fsnoopt_data": 284,
+          "t0_fsopt_data": 741,
+          "t0_zsnoopt_data": 124,
+          "t0_zsopt_data": 131
+        }
+      },
+      "quota": 645000,
+      "stratum_key": "_task_name",
+      "on_stratum_shortfall": "error"
+    },
+    "openorca": {
+      "revision": "aaeb685926c8fcd0931ff94535ce6de3a94ca105",
+      "quota": 250000,
+      "partitions": [
+        {
+          "stratum": "gpt4",
+          "hf": {
+            "path": "Open-Orca/OpenOrca",
+            "revision": "aaeb685926c8fcd0931ff94535ce6de3a94ca105",
+            "split": "train",
+            "files": [
+              "1M-GPT4-Augmented.parquet"
+            ]
+          }
+        },
+        {
+          "stratum": "gpt35",
+          "hf": {
+            "path": "Open-Orca/OpenOrca",
+            "revision": "aaeb685926c8fcd0931ff94535ce6de3a94ca105",
+            "split": "train",
+            "files": [
+              "3_5M-GPT3_5-Augmented.parquet"
+            ]
+          }
+        }
+      ],
+      "on_stratum_shortfall": "error"
+    },
+    "tulu": {
+      "hf": {
+        "path": "allenai/tulu-v2-sft-mixture",
+        "revision": "0bc269ee0506b425634c9f2141a44377eef89e77",
+        "split": "train",
+        "files": [
+          "data/train-00000-of-00003-99ee8754042a69f6.parquet",
+          "data/train-00001-of-00003-278198836de5994c.parquet",
+          "data/train-00002-of-00003-a52de323599d586a.parquet"
+        ]
+      },
+      "quota": 70000,
+      "stratum_key": "dataset",
+      "on_stratum_shortfall": "error"
+    },
+    "oasst1": {
+      "hf": {
+        "path": "OpenAssistant/oasst1",
+        "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+        "split": "train",
+        "files": [
+          "data/train-00000-of-00001-b42a775f407cee45.parquet"
+        ]
+      },
+      "quota": 5000
+    },
+    "codealpaca": {
+      "hf": {
+        "path": "sahil2801/CodeAlpaca-20k",
+        "revision": "152bb5e9a29651266b018106053980070a0521a1",
+        "split": "train",
+        "files": [
+          "code_alpaca_20k.json"
+        ]
+      },
+      "quota": 15000
+    },
+    "dolly": {
+      "hf": {
+        "path": "databricks/databricks-dolly-15k",
+        "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+        "split": "train",
+        "files": [
+          "databricks-dolly-15k.jsonl"
+        ]
+      },
+      "quota": 10000
+    },
+    "wizardlm": {
+      "hf": {
+        "path": "WizardLMTeam/WizardLM_evol_instruct_70k",
+        "revision": "16b48bd8eecad79d4f42e1ab641db317e1b27443",
+        "split": "train",
+        "files": [
+          "alpaca_evol_instruct_70k.json"
+        ]
+      },
+      "quota": 5000
+    }
+  },
+  "tasks": {
+    "gsm8k": {
+      "train": {
+        "hf": {
+          "path": "openai/gsm8k",
+          "revision": "740312add88f781978c0658806c59bc2815b9866",
+          "split": "train",
+          "files": [
+            "main/train-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "eval": {
+        "hf": {
+          "path": "openai/gsm8k",
+          "revision": "740312add88f781978c0658806c59bc2815b9866",
+          "split": "test",
+          "files": [
+            "main/test-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "sketch_size": 32
+    },
+    "mmlu": {
+      "train": {
+        "hf": {
+          "path": "cais/mmlu",
+          "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+          "split": "dev",
+          "files": [
+            "all/dev-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "eval": {
+        "hf": {
+          "path": "cais/mmlu",
+          "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+          "split": "test",
+          "files": [
+            "all/test-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "sketch_size": 32
+    },
+    "humaneval": {
+      "eval": {
+        "hf": {
+          "path": "openai/openai_humaneval",
+          "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+          "split": "test",
+          "files": [
+            "openai_humaneval/test-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "sketch_size": 32
+    },
+    "tydiqa": {
+      "train": {
+        "hf": {
+          "path": "google-research-datasets/tydiqa",
+          "revision": "da78f23f9119363459acbaf46bf89426ff26c259",
+          "config": "secondary_task",
+          "split": "train",
+          "files": [
+            "secondary_task/train-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "eval": {
+        "hf": {
+          "path": "google-research-datasets/tydiqa",
+          "revision": "da78f23f9119363459acbaf46bf89426ff26c259",
+          "config": "secondary_task",
+          "split": "validation",
+          "files": [
+            "secondary_task/validation-00000-of-00001.parquet"
+          ]
+        }
+      },
+      "sketch_size": 32
+    }
+  },
+  "humaneval_sketch": {
+    "mbpp": {
+      "hf": {
+        "path": "google-research-datasets/mbpp",
+        "revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+        "split": "train",
+        "files": [
+          "full/train-00000-of-00001.parquet"
+        ],
+        "config": "full"
+      },
+      "id_key": "task_id"
+    }
+  },
+  "quota_rationale": {
+    "oasst1": "Pinned train split yields only 8925 eligible English best-reviewed pairs before deduplication; 30000 is impossible.",
+    "codealpaca": "20022 raw rows must also supply sketch examples and survive cross-source deduplication.",
+    "dolly": "15011 raw rows leave no practical filtering margin at a 15000 quota.",
+    "flan_openorca": "Absorb the 35000 reduced rows to retain 300000 total.",
+    "stratum_backfill": "Preserve proportional stratum targets first. If a stratum is exhausted by filtering, fill only from untried rows of the same source in the same seeded order; report the deficit and actual redistribution. No filter thresholds are relaxed."
+  },
+  "semantic_exclusion_ids": [
+    "03a34af8ba01460c",
+    "0466681c1e84671e",
+    "04cc9ca3d8623cab",
+    "0b0b66f3808d4ba2",
+    "1184bb4c2bf0bf97",
+    "149256c2e5f24732",
+    "1b1713183bf7c3a7",
+    "1b8328691cb04c4d",
+    "1ca5a6b38dff3507",
+    "1e32dac80db966a1",
+    "274d3350d63830a2",
+    "2a8f38e85062cb9f",
+    "308104a25dfda768",
+    "319897c21b5913fc",
+    "31d9dbc826d44215",
+    "367ae6f6f309503d",
+    "39782e17ff16ed56",
+    "39d5491b6fcaab13",
+    "3de1dea5f6ff05c1",
+    "4111d73d8419726c",
+    "44699305ed901bf0",
+    "52262927a7b8b9a6",
+    "5422df3f15cc7adf",
+    "56f0ffc3b369f931",
+    "570fe11b479b23d3",
+    "5a9ec079dc073980",
+    "5e9b2e7501979c09",
+    "60120642e5e6dfb5",
+    "602b5becf8f3c225",
+    "6141d4d8bb535131",
+    "627ae0db2fa79325",
+    "6514ca1e3413c82b",
+    "6815f84c484a4d8f",
+    "6c893b3e7e996341",
+    "6cd105b828e168ae",
+    "6f577b9d1dd25448",
+    "6fff407465b7b912",
+    "742b021f46328f3a",
+    "7718332027c063b9",
+    "784c6b83446e940a",
+    "790194f2c74bdce7",
+    "7e92884e20713983",
+    "7fd83437b9daa1d0",
+    "831082a9f5a8de5e",
+    "83f726972b0bf72a",
+    "8404d02aad9dfe57",
+    "84eb6ebaac241273",
+    "89ea174afc56f94f",
+    "908acf3aa79224f5",
+    "9691cdff141e59cd",
+    "97c92c5702a9c4f8",
+    "996043817d7bd7af",
+    "9a4a5b676d4b0491",
+    "a4e997db07803dd2",
+    "aaa52352de97abf9",
+    "ac73def46d132978",
+    "add20c4e24c7efa9",
+    "ae4fc4ff6d87537d",
+    "b2f901a2e725f312",
+    "b643929dbbdcc69a",
+    "ba7ff09aaa79bea8",
+    "c21e27b8b541f7c9",
+    "c400d5a9ecbd5ca8",
+    "c44e8675575906e2",
+    "c65355c417125a20",
+    "c823641cc4e02c97",
+    "ca039b5802f20b21",
+    "cb6bd631b9c9433c",
+    "cf8074130c421994",
+    "d6192ce1a39e059b",
+    "d789f811313cbc70",
+    "de573615bfb36d16",
+    "e18aba02c15b174f",
+    "e54534f727ef3885",
+    "e5aae796781f2a85",
+    "e6e5ed145406b2ff",
+    "e6ec7bd95548771a",
+    "e9d3a15f8463e0ab",
+    "eb4923b335f0361e",
+    "eb6970a8b67464c0",
+    "efe3bcfed88ace02",
+    "f23c6346dccf9782",
+    "f307529e69191144",
+    "f353426c408f8c00",
+    "f4a6dacfef094de2",
+    "f58defe3ba8f7883",
+    "ff277d69acfce727"
+  ]
+}

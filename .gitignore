@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Experiment outputs (design doc §14.1)
+runs/
+
+# Prepared datasets are reproducible external artifacts, not repository fixtures.
+data/pool.jsonl
+data/provenance.json
+result/pool/*.jsonl
+
+# OS
+.DS_Store
+
+# Local paper-writing context
+paper/project_context.md
+
+# Fresh reproduction: keep runtime artifacts outside the source checkout.
+/data/
+result/
+output/
+tmp/
+models/
+checkpoints/
+*.log

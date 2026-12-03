@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "top20_pair_screen_v1",
+  "kind": "machine_screen_and_ai_review",
+  "scope": "All four benchmark splits, every exact top-20 frozen MPNet neighbor; low-risk screening followed by explicit adjudication or exclusion of all unresolved candidates.",
+  "limitations": "Clear means no overlap identified under these retained screening and review criteria; this is not a proof against all semantic or cross-language leakage.",
+  "fallback_rule": "requires_adjudication",
+  "machine_rules": {
+    "exact_prompt": {
+      "decision": "overlap",
+      "all": [
+        {
+          "field": "prompt_exact",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "reason": "Normalized full benchmark prompt equals the candidate instruction."
+    },
+    "embedded_prompt": {
+      "decision": "overlap",
+      "all": [
+        {
+          "field": "candidate_contains_eval_prompt",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "reason": "The complete normalized benchmark prompt is embedded in the candidate instruction."
+    },
+    "low_similarity_short_answer": {
+      "decision": "clear",
+      "all": [
+        {
+          "field": "cosine",
+          "op": "<=",
+          "value": 0.6
+        },
+        {
+          "field": "prompt_token_jaccard",
+          "op": "<=",
+          "value": 0.3
+        },
+        {
+          "field": "prompt_token_containment",
+          "op": "<=",
+          "value": 0.55
+        },
+        {
+          "field": "prompt_exact",
+          "op": "==",
+          "value": false
+        },
+        {
+          "field": "candidate_contains_eval_prompt",
+          "op": "==",
+          "value": false
+        },
+        {
+          "field": "eval_response_tokens",
+          "op": "<=",
+          "value": 3
+        }
+      ],
+      "reason": "Below the declared semantic and prompt-overlap screening thresholds; a short reference answer is not used as evidence of distinctness."
+    },
+    "low_similarity_distinct_answer": {
+      "decision": "clear",
+      "all": [
+        {
+          "field": "cosine",
+          "op": "<=",
+          "value": 0.6
+        },
+        {
+          "field": "prompt_token_jaccard",
+          "op": "<=",
+          "value": 0.3
+        },
+        {
+          "field": "prompt_token_containment",
+          "op": "<=",
+          "value": 0.55
+        },
+        {
+          "field": "prompt_exact",
+          "op": "==",
+          "value": false
+        },
+        {
+          "field": "candidate_contains_eval_prompt",
+          "op": "==",
+          "value": false
+        },
+        {
+          "field": "response_token_jaccard",
+          "op": "<=",
+          "value": 0.35
+        }
+      ],
+      "reason": "Below the declared semantic and prompt-overlap thresholds, with low reference-response token overlap."
+    },
+    "requires_adjudication": {
+      "decision": "unresolved",
+      "all": [
+        {
+          "field": "cosine",
+          "op": ">=",
+          "value": -1.0
+        }
+      ],
+      "reason": "No retained clearance rule applies; requires explicit adjudication or conservative candidate exclusion."
+    }
+  }
+}

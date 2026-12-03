@@ -1,0 +1,17 @@
+A large language model (LLM) serving system typically maintains a registry of
+fine-tuning configurations for diverse tasks and deployment budgets. These
+configurations vary in which modules are trained and how they are updated. This
+diversity poses a challenge to gradient-based data selection: the selector must rebuild a
+target-specific gradient datastore for every configuration, making cost scale
+linearly with registry size. Reusing one subset avoids this cost but can reduce
+quality because different configurations favor different examples. PCU-Select
+reuses expensive selection computations while producing a distinct subset for
+each PEFT--task pair. The key insight is to map different PEFT methods onto a common
+set of 24 transformer outputs through which PEFT updates affect the backbone. We
+cache reusable sample and task features at these outputs and combine them with a
+compact encoding of the target configuration. After a one-time offline stage, a
+single scorer ranks candidates for any supported PEFT--task pair without
+rebuilding gradients. Across Llama-2-7B, four tasks, and five PEFT configurations,
+PCU-Select near-ties LESS, cuts four-task PEFT
+onboarding from 63.2 to 1.51 GPU-hours, a 42-fold reduction, and cuts total
+selection cost by more than half.
