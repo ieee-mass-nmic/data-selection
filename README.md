@@ -1,4 +1,4 @@
-# PCU-Select：从头复现
+# PCU-Select
 
 GPU 服务器的安装、数据审查与主实验入口见[安装与启动命令](docs/gpu_quickstart.md)。
 
