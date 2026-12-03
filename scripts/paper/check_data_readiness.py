@@ -13,14 +13,15 @@ from pcu_select.pipeline.data import data_path, validate_snapshot
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def check_snapshot(directory: Path, manifest: Path, *, review_policy: str = "adjudicated") -> dict:
+def check_snapshot(directory: Path, manifest: Path, *, review_policy: str = "adjudicated",
+                   strict_paper: bool = True, require_review: bool = True) -> dict:
     """Check content and review separately; neither check writes credentials."""
-    if review_policy != "adjudicated":
+    if strict_paper and (not require_review or review_policy != "adjudicated"):
         raise ValueError("paper readiness requires adjudicated semantic review")
     directory, manifest = directory.resolve(), manifest.resolve()
     report = {
         "directory": str(directory), "manifest": str(manifest),
-        "strict_paper": True, "semantic_review_required": True,
+        "strict_paper": strict_paper, "semantic_review_required": require_review,
         "semantic_review_policy": review_policy,
         "paper_ready": False, "checks": {}, "artifacts_sha256": {},
     }
@@ -42,7 +43,9 @@ def check_snapshot(directory: Path, manifest: Path, *, review_policy: str = "adj
         checks["input_inventory"] = {"status": "failed", "error": str(exc)}
 
     try:
-        validated = validate_snapshot(directory, manifest, strict_paper=True, require_review=False)
+        validated = validate_snapshot(directory, manifest, strict_paper=strict_paper, require_review=False)
+        if validated.get("benchmark_neighbor_audit", {}).get("overlap_candidate_ids"):
+            raise ValueError("snapshot contains confirmed benchmark overlaps; remove them before training")
         checks["snapshot_content"] = {"status": "passed", "pool_rows": validated["pool_rows"]}
     except (ValueError, TypeError, AttributeError, KeyError) as exc:
         checks["snapshot_content"] = {"status": "failed", "error": str(exc)}
@@ -50,14 +53,19 @@ def check_snapshot(directory: Path, manifest: Path, *, review_policy: str = "adj
     try:
         # The strict content check above already checks the exact input protocol.
         # This call independently validates review coverage and its content hashes.
-        validate_paper_data_artifacts(directory / "pool.jsonl", directory / "eval",
-                                      strict_paper=False, manifest_path=manifest,
-                                      review_policy=review_policy)
-        checks["semantic_review"] = {"status": "passed"}
+        if require_review:
+            validate_paper_data_artifacts(directory / "pool.jsonl", directory / "eval",
+                                          strict_paper=False, manifest_path=manifest,
+                                          review_policy=review_policy)
+            checks["semantic_review"] = {"status": "passed"}
+        else:
+            checks["semantic_review"] = {"status": "not_required",
+                "note": "Exploratory run; semantic review has not been certified by this check."}
     except (ValueError, TypeError, AttributeError, KeyError) as exc:
         checks["semantic_review"] = {"status": "failed", "error": str(exc)}
-    report["paper_ready"] = all(check["status"] == "passed" for check in checks.values())
-    report["status"] = "ready" if report["paper_ready"] else "blocked"
+    report["ready"] = all(check["status"] in {"passed", "not_required"} for check in checks.values())
+    report["paper_ready"] = report["ready"] and strict_paper and require_review
+    report["status"] = "ready" if report["ready"] else "blocked"
     return report
 
 
@@ -69,6 +77,8 @@ def main() -> int:
     parser.add_argument("--manifest", type=Path, help="Override the configuration's data manifest.")
     parser.add_argument("--semantic-review-policy", choices=("screened", "adjudicated"),
                         help="Override data.semantic_review_policy (default: adjudicated if unset).")
+    parser.add_argument("--strict-paper", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--require-semantic-review", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--output", type=Path, help="Save the report outside the checked snapshots.")
     args = parser.parse_args()
     if args.output and args.output.resolve() in {
@@ -79,6 +89,9 @@ def main() -> int:
         config = (json.loads(args.config.read_text())["data"]
                   if args.config.is_file() else {})
         review_policy = args.semantic_review_policy or config.get("semantic_review_policy", "adjudicated")
+        strict = args.strict_paper if args.strict_paper is not None else config.get("strict_paper", False)
+        review = (args.require_semantic_review if args.require_semantic_review is not None
+                  else config.get("require_semantic_review", strict))
         if args.data_dir and args.manifest:
             directories, manifest = args.data_dir, data_path(args.manifest)
         else:
@@ -89,23 +102,26 @@ def main() -> int:
             output = args.output.resolve()
             if output == manifest or any(output == d or d in output.parents for d in directories):
                 parser.error("--output must not overwrite the manifest or any checked snapshot")
-        snapshots = [check_snapshot(directory, manifest, review_policy=review_policy)
+        snapshots = [check_snapshot(directory, manifest, review_policy=review_policy,
+                                    strict_paper=strict, require_review=review)
                      for directory in directories]
-        report = {"schema_version": 1, "validation_scope": "paper_data_readiness",
+        report = {"schema_version": 2, "validation_scope": "data_readiness",
                   "semantic_review_policy": review_policy,
+                  "strict_paper": strict, "semantic_review_required": review,
                   "validator_sha256": sha256_file(Path(__file__)),
+                  "ready": all(snapshot["ready"] for snapshot in snapshots),
                   "paper_ready": all(snapshot["paper_ready"] for snapshot in snapshots),
                   "snapshots": snapshots}
-        report["status"] = "ready" if report["paper_ready"] else "blocked"
+        report["status"] = "ready" if report["ready"] else "blocked"
     except (OSError, KeyError, ValueError, TypeError) as exc:
-        report = {"schema_version": 1, "status": "blocked", "paper_ready": False,
-                  "validation_scope": "paper_data_readiness", "error": str(exc)}
+        report = {"schema_version": 2, "status": "blocked", "paper_ready": False, "ready": False,
+                  "validation_scope": "data_readiness", "error": str(exc)}
     encoded = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(encoded)
     print(encoded, end="")
-    return 0 if report["paper_ready"] else 1
+    return 0 if report["ready"] else 1
 
 
 if __name__ == "__main__":

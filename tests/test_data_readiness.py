@@ -100,9 +100,9 @@ def test_cli_uses_configured_snapshot_policy_without_legacy_results(
                                           "semantic_review_policy": "screened"}}))
     received = []
 
-    def check(path, manifest_path, *, review_policy):
+    def check(path, manifest_path, *, review_policy, strict_paper, require_review):
         received.append((path, manifest_path, review_policy))
-        return {"paper_ready": True}
+        return {"paper_ready": False, "ready": True}
 
     monkeypatch.setattr(readiness, "check_snapshot", check)
     argv = ["check_data_readiness.py", "--config", str(config)]
@@ -112,3 +112,25 @@ def test_cli_uses_configured_snapshot_policy_without_legacy_results(
     assert readiness.main() == 0
     assert received == [(directory.resolve(), manifest.resolve(), expected)]
     assert json.loads(capsys.readouterr().out)["semantic_review_policy"] == expected
+
+
+def test_exploratory_readiness_allows_pending_review_but_not_changed_inputs(snapshot):
+    directory, manifest = snapshot
+    result = readiness.check_snapshot(directory, manifest, strict_paper=False, require_review=False)
+    assert result['ready'] is True and result['paper_ready'] is False
+    assert result['checks']['semantic_review']['status'] == 'not_required'
+    path = directory / 'pool.jsonl'
+    path.write_text(path.read_text() + '\n')
+    result = readiness.check_snapshot(directory, manifest, strict_paper=False, require_review=False)
+    assert result['ready'] is False
+
+
+def test_screening_policy_is_available_outside_paper_mode(snapshot, monkeypatch):
+    directory, manifest = snapshot
+    received = []
+    monkeypatch.setattr(readiness, 'validate_paper_data_artifacts',
+        lambda *args, **kwargs: received.append(kwargs['review_policy']))
+    report = readiness.check_snapshot(directory, manifest, strict_paper=False,
+                                       require_review=True, review_policy='screened')
+    assert report['ready'] and not report['paper_ready']
+    assert received == ['screened']

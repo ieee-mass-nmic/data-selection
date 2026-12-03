@@ -10,7 +10,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from _common import load_df, savefig, seed_macro_summary
+from _common import load_df, savefig, seed_errorbars, seed_macro_summary
 
 
 def main() -> None:
@@ -41,7 +41,8 @@ def main() -> None:
         alpha["alpha"] = alpha["method"].str.extract(r"alpha=([0-9.]+)").astype(float)
         g = seed_macro_summary(alpha, ["alpha"])
         fig, ax = plt.subplots(figsize=(5.5, 4))
-        ax.errorbar(g["alpha"], g["mean"], yerr=g["std"], marker="o", capsize=3)
+        ax.plot(g["alpha"], g["mean"], marker="o")
+        seed_errorbars(ax, g["alpha"], g, color=ax.lines[-1].get_color())
         ax.set_xlabel(r"cluster quota skew $\alpha$ (0=coverage, 1=utility)")
         ax.set_ylabel("downstream metric")
         ax.set_title("E3/F4: adaptive-cluster α sweep")
@@ -53,7 +54,8 @@ def main() -> None:
         strat["strategy"] = strat["method"].str.replace("pcu_strat=", "", regex=False)
         g = seed_macro_summary(strat, ["strategy"])
         fig, ax = plt.subplots(figsize=(5, 4))
-        ax.bar(g["strategy"], g["mean"], yerr=g["std"], capsize=3)
+        ax.bar(g["strategy"], g["mean"])
+        seed_errorbars(ax, g["strategy"], g, color="black")
         ax.set_ylabel("downstream metric")
         ax.set_title("E3/F4b: selection strategy")
         savefig(fig, args.out_dir, "F4b_strategy.png")

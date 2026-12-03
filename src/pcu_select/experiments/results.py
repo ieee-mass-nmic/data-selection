@@ -105,7 +105,7 @@ def aggregate(
     for key, vals in buckets.items():
         out[key] = {
             "mean": mean(vals),
-            "std": stdev(vals) if len(vals) > 1 else 0.0,
+            "std": stdev(vals) if len(vals) > 1 else float("nan"),
             "n": float(len(vals)),
         }
     return out

@@ -25,9 +25,10 @@ METHOD_LABELS = {
 
 
 def load_df(results_path: Path | str, *, expected_grid: Path | None = None,
-            require_metric: bool = True) -> pd.DataFrame:
+            require_metric: bool = True, allow_partial: bool = False) -> pd.DataFrame:
     plan = json.loads(expected_grid.read_text()) if expected_grid is not None else None
-    df = result_frame([Path(results_path)], expected_grid=plan, require_metric=require_metric)
+    df = result_frame([Path(results_path)], expected_grid=plan, require_metric=require_metric,
+                      allow_partial=allow_partial)
     # explode commonly-used extra fields into columns for convenience
     for key in ("axis", "sub", "src_peft", "tgt_peft", "level", "d2", "mode",
                 "is_ood", "n_selected", "support_group", "ood_threshold", "select_signal"):
@@ -67,6 +68,16 @@ def seed_macro_summary(df: pd.DataFrame, groups: list[str], value: str = "metric
     """Macro-average conditions per seed, then report mean and sample SD over seeds."""
     per_seed = df.groupby([*groups, "seed"], dropna=False)[value].mean().reset_index()
     return per_seed.groupby(groups, dropna=False)[value].agg(["mean", "std", "count"]).reset_index()
+
+
+def seed_errorbars(ax, x, summary: pd.DataFrame, *, color=None, capsize=3) -> None:
+    """Draw sample-SD bars only where at least two seeds were measured."""
+    import numpy as np
+
+    measured = (summary["count"] > 1) & np.isfinite(summary["std"])
+    if measured.any():
+        ax.errorbar(np.asarray(x)[measured], summary.loc[measured, "mean"],
+                    yerr=summary.loc[measured, "std"], fmt="none", color=color, capsize=capsize)
 
 
 def normalized_transfer(df: pd.DataFrame) -> pd.DataFrame:

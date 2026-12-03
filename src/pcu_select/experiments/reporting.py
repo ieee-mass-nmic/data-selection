@@ -65,7 +65,7 @@ def planned_cells(experiment: str, arguments: dict) -> list[dict]:
     return rows
 
 
-def validate_grid(frame: pd.DataFrame, expected: list[dict]) -> None:
+def validate_grid(frame: pd.DataFrame, expected: list[dict], *, allow_partial: bool = False) -> dict:
     actual_frame = frame.assign(
         method=frame.get("_planned_method", frame.method),
         budget=frame.get("_budget_request", frame.budget))
@@ -74,15 +74,18 @@ def validate_grid(frame: pd.DataFrame, expected: list[dict]) -> None:
                for row in expected}
     if frame.duplicated(IDENTITY).any():
         raise ValueError("duplicate experiment cells")
-    if not planned or actual != planned:
-        missing, unexpected = planned - actual, actual - planned
+    missing, unexpected = planned - actual, actual - planned
+    if not planned or unexpected or (missing and not allow_partial):
         raise ValueError(f"incomplete result matrix: {len(missing)} missing, "
                          f"{len(unexpected)} unexpected cells; "
                          f"examples: {list(missing)[:2] or list(unexpected)[:2]}")
+    return {"status": "partial" if missing else "complete", "planned_cells": len(planned),
+            "completed_cells": len(actual), "missing_cells": len(missing),
+            "unexpected_cells": len(unexpected)}
 
 
 def result_frame(paths: list[Path], expected_grid: list[dict] | None = None, *,
-                 require_metric: bool = True) -> pd.DataFrame:
+                 require_metric: bool = True, allow_partial: bool = False) -> pd.DataFrame:
     records, launches = [], {}
     pipeline_plan = expected_grid is None or any(
         cell.get("method") == "pipeline_route" for cell in expected_grid)
@@ -126,7 +129,8 @@ def result_frame(paths: list[Path], expected_grid: list[dict] | None = None, *,
             if hashlib.sha256(raw).hexdigest() != reference.get("manifest_sha256"):
                 raise ValueError(f"launch manifest changed: {path}")
             expected_grid.extend(planned_cells(experiment, json.loads(raw)["command"]["arguments"]))
-    validate_grid(frame, expected_grid)
+    frame.attrs["coverage"] = validate_grid(frame, expected_grid, allow_partial=allow_partial)
+    frame.attrs["allow_partial"] = allow_partial
     frame.attrs["expected_grid"] = expected_grid
     return frame
 

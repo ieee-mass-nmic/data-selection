@@ -14,7 +14,7 @@ which data is valuable? Three sub-experiments over a LoRA configuration sweep:
         (rows tagged method="pcu_mismatch", extra.src_peft=i)
 
 Per design §1.7 every (config × method × task × seed) cell repeats over
-`--seeds` (default 0 1 2) so the tables can report mean ± std. Deterministic
+`--seeds` (default 0; pass 0 1 2 for three seeds) so the tables can report mean ± std. Deterministic
 selectors and random controls use the fixed selection seed, select once, and
 only vary the target-training seed.
 

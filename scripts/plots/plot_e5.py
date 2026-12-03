@@ -10,7 +10,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from _common import load_df, method_label, savefig, seed_macro_summary, select_panel
+from _common import load_df, method_label, savefig, seed_errorbars, seed_macro_summary, select_panel
 
 
 LEVELS = ["L0", "L1", "L2-LN", "L2-Prompt"]
@@ -54,8 +54,9 @@ def main():
     fig, ax = plt.subplots(figsize=(max(7, len(levels) * 1.6), 4.5))
     for i, mode in enumerate(modes):
         stats = summary[summary["mode"] == mode].set_index("support_group").reindex(levels)
-        ax.bar(x + (i - (len(modes) - 1) / 2) * width, stats["mean"], width,
-               yerr=stats["std"].fillna(0), label=mode, capsize=3)
+        positions = x + (i - (len(modes) - 1) / 2) * width
+        ax.bar(positions, stats["mean"], width, label=mode)
+        seed_errorbars(ax, positions, stats, color="black")
     ax.set_xticks(x, levels)
     ax.axhline(0, color="grey", linewidth=.8)
     ax.set_xlabel("registry-relative structural support")

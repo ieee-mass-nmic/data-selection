@@ -4,6 +4,10 @@
 
 协议依据为 `paper/Sections/04_method.tex`、`05_experiments.tex` 和 `08_appendix.tex`。新实验请使用全新工作目录，并保持特征、标签、scorer、校准头及结果的数据版本和容量协议一致。本目录不包含历史快照或实验结果；所有标签、权重、选数和成绩须重新生成。
 
+普通运行默认单卡、种子 0，可自由设置 `--seeds`、`--target-world-size`、`--target-batch-size`、`--gradient-accumulation-steps`、`--max-steps`、`--eval-cap` 及各实验的任务/配置列表，不启用 `--paper-protocol` 即不会校验论文固定资源配方。便捷入口见[单卡启动](../../docs/gpu_quickstart.md)。下文保留完整论文矩阵作为可选参考。
+
+部分实验已完成时，`report_supplementary.py --allow-partial` 和 `plot_e1.py --allow-partial` 可立即汇总，缺失数量写入 `coverage.json`。单种子的标准差留空，基线差值仅基于实际匹配的种子。
+
 ## 1. 环境与公共变量
 
 ```bash
@@ -15,7 +19,7 @@ export HF_HOME="$PCU_HOME/huggingface"
 export TOKENIZERS_PARALLELISM=false
 DATA="$PCU_HOME/data/seven-sources-v2"
 WD="$PCU_HOME/runs/paper"
-PIPELINE_CONFIG="${PIPELINE_CONFIG:-configs/pipeline/first_work.json}"
+PIPELINE_CONFIG="${PIPELINE_CONFIG:-configs/pipeline/paper.json}"
 MODEL="${MODEL:-meta-llama/Llama-2-7b-hf}"
 SEMANTIC_MODEL="${SEMANTIC_MODEL:-sentence-transformers/all-mpnet-base-v2}"
 REVIEW="$PCU_HOME/reviews/seven-sources-v2"
@@ -24,7 +28,7 @@ mkdir -p "$DATA" "$WD"
 
 在云服务器可把 `PCU_HOME` 指向大容量数据盘。访问 Llama-2 时使用有模型权限的 Hugging Face 账户执行 `hf auth login`。`MODEL` 也可直接设为本地检查点目录。模型默认通过 Hugging Face 缓存下载到 `HF_HOME`。
 
-论文目标训练使用 8 张 H20-96GB、bfloat16 和 FlashAttention-2。运行前在对应 CUDA/PyTorch 环境安装 `flash-attn`；严格入口会要求启用该注意力实现，不自动回退。小规模测试可以使用单卡或 CPU，但不能当作论文硬件计时结果。
+论文参考配方使用 8 张 H20-96GB、bfloat16 和 FlashAttention-2。运行前在对应 CUDA/PyTorch 环境安装 `flash-attn`；严格入口会要求启用该注意力实现，不自动回退。小规模测试可以使用单卡或 CPU，但不能当作论文硬件计时结果。
 
 HumanEval 通过隔离 Docker 容器执行生成代码：
 
@@ -469,7 +473,7 @@ E4、E5 和迁移绘图遇到多个预算或模型时，使用 `--budget`、`--m
 
 报告输出按条件聚合的均值、种子 SD、逐任务和逐配置表、匹配 cell 的差值/胜率、cell bootstrap 与 task-grouped bootstrap 区间。HF 报告可用 `--baseline-per-peft-gpu-h` 与 `--pcu-per-peft-gpu-h` 输入同一任务集合的实测边际成本，计算 break-even。GPU-hours 按实际执行设备的同步墙钟时间计量，CPU 时间单独保存；成本表读取 `cost/accounting.jsonl`。
 
-E2 成本模型 schema 3 仅计算选数成本，每个 `(PEFT, task)` 的子集跨三个训练种子只付一次选数费用；下游训练不进入 break-even/Pareto 成本轴。DDP 训练按 8 卡分配计量，训练后单卡评估单独计量；离线阶段记录其实际使用的设备，不能将其他硬件或单卡测量冒充论文的 8×H20 实测值。种子 SD 使用样本标准差（ddof=1）。
+E2 成本模型 schema 3 仅计算选数成本，每个 `(PEFT, task)` 的子集跨实际训练种子只付一次选数费用；下游训练不进入 break-even/Pareto 成本轴。DDP 训练按实际分配卡数计量（论文参考为 8 卡），训练后单卡评估单独计量；离线阶段记录其实际使用的设备，不能将其他硬件或单卡测量冒充论文的 8×H20 实测值。种子 SD 使用样本标准差（ddof=1）。
 
 `features/preparation_costs.json` 与 `task/preparation_costs_<task_id>.json` 分开记录 semantic、gradient、overhead。RDS+ 仅承担 semantic 和公共缓存开销，Influence 承担 gradient 和公共缓存开销；后者包含共享 forward 的难度/激活统计，元数据明确标为保守上界。组件明细不再次叠加到总账。完整 scorer 的固定成本排除消融训练；重复构建或失败的离线记录会要求使用干净工作目录。
 

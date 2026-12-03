@@ -257,7 +257,7 @@ def prepare_pipeline_data(config, *, require_review=None):
             raise ValueError("use either data.manifest or explicit pool/tasks, not both")
         manifest_path = data_path(spec["manifest"])
         directory = data_path(spec["output_dir"])
-        strict = spec.get("strict_paper", True)
+        strict = spec.get("strict_paper", False)
         review = spec.get("require_semantic_review", strict)
         review_policy = spec.get("semantic_review_policy", "adjudicated")
         manifest = json.loads(manifest_path.read_text())
@@ -283,6 +283,8 @@ def prepare_pipeline_data(config, *, require_review=None):
                                review_policy=review_policy,
                                cache_dir=data_path(spec.get("cache_dir", "$PCU_HOME/datasets"))
                                    if spec is not None else None)
+    if report.get("benchmark_neighbor_audit", {}).get("overlap_candidate_ids"):
+        raise ValueError("snapshot contains confirmed benchmark overlaps; remove them before training")
     seed = int(manifest.get("seed", 0))
     pool = {"path": str(directory / "pool.jsonl"), "format": "pool"}
     tasks = [{"name": name, "train": str(directory / "train" / f"{name}.jsonl"),

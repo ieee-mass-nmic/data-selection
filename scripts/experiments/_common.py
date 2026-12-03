@@ -81,15 +81,15 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
                         help="Registry backbone tag, local checkpoint directory, or Hugging Face model ID.")
     parser.add_argument("--tasks", type=str, nargs="+", default=["gsm8k", "humaneval", "mmlu", "tydiqa"])
     parser.add_argument("--budgets", type=float, nargs="+", default=[0.10])
-    parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    parser.add_argument("--seeds", type=int, nargs="+", default=[0])
     parser.add_argument("--selection-seed", type=int, default=0,
                         help="Fix selector randomness across target-training seeds.")
     parser.add_argument("--sketch-seed", type=int, default=0,
                         help="Which persisted sketch to use as the selection query.")
     parser.add_argument("--device", type=str, default="cuda")
     parser.add_argument("--max-steps", type=int, default=1000)
-    parser.add_argument("--target-batch-size", type=int, default=16)
-    parser.add_argument("--gradient-accumulation-steps", type=int, default=8,
+    parser.add_argument("--target-batch-size", type=int, default=1)
+    parser.add_argument("--gradient-accumulation-steps", type=int, default=1,
                         help="Global batch = per-device batch × accumulation steps × target world size.")
     parser.add_argument("--target-world-size", type=int, default=1,
                         help="Number of GPUs used by each target training run (paper: 8).")
@@ -104,9 +104,10 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--eval-cap", type=int, default=None, help="Optional limit on held-out evaluation samples.")
     parser.add_argument("--selection-only", action="store_true",
                         help="Skip target training; record selection + ranking metrics only.")
-    parser.add_argument("--allow-missing-hi-labels", action="store_true",
-                        help=("Allow runs without <workdir>/labels/hi_eval.parquet; ranking "
-                              "metrics are written as JSON null."))
+    parser.add_argument("--allow-missing-hi-labels", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help=("Allow runs without ranking labels (default outside --paper-protocol); "
+                              "unavailable ranking metrics are written as JSON null."))
     cutoff = parser.add_mutually_exclusive_group()
     cutoff.add_argument("--ranking-k", type=int, default=None,
                         help="Absolute ranking cutoff; each evaluated condition must have n > k.")
@@ -290,11 +291,11 @@ class RunContext:
         p = self.layout.labels / "hi_eval.parquet"
         if p.exists():
             return pd.read_parquet(p)
-        if self.args.allow_missing_hi_labels:
+        if self.args.allow_missing_hi_labels and not getattr(self.args, "paper_protocol", False):
             return None
         raise FileNotFoundError(
             f"missing high-fidelity labels at {p}. Run build_hi_fidelity.py first, or pass "
-            "--allow-missing-hi-labels for a selection-only plumbing check."
+            "--allow-missing-hi-labels outside --paper-protocol to omit ranking diagnostics."
         )
 
     def task_metric(self, tc: TaskCtx) -> Callable[[Any, Any], float | tuple[str, float]] | None:

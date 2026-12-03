@@ -20,32 +20,32 @@ def aggregate_quality(frame: pd.DataFrame, baseline: str, n_bootstrap: int,
     expected_grid = frame.attrs.get("expected_grid")
     if expected_grid is None:
         raise ValueError("validate the declared result matrix with result_frame before aggregating")
-    validate_grid(frame, expected_grid)
+    allow_partial = frame.attrs.get("allow_partial", False)
+    validate_grid(frame, expected_grid, allow_partial=allow_partial)
     if not np.isfinite(frame.metric).all():
         raise ValueError("quality reports require a finite metric in every planned cell")
     condition = ["model", "budget", "peft", "task", "metric_name"]
     groups = ["method", "label_budget", "source_peft", *condition]
     cells = frame.groupby(groups, dropna=False).metric.agg(mean="mean", sd="std", seeds="count").reset_index()
-    cells["sd"] = cells.sd.fillna(0.)
     # Pair at the seed level before reducing over conditions. An absent baseline
-    # yields quality-only output; a partially present baseline cannot yield gaps.
+    # yields quality-only output; partial mode compares only matched seed rows.
     pair_keys = [*condition, "seed"]
     refs = frame[(frame.method == baseline) & (frame.label_budget == 0)]
     if refs.duplicated(pair_keys).any():
         raise ValueError("baseline has duplicate conditions")
     if refs.empty:
-        joined = cells.assign(gap=np.nan)
+        joined = cells.assign(gap=np.nan, paired_seeds=0)
     else:
         counts = refs.groupby(condition, dropna=False).seed.nunique().rename("baseline_seeds")
         compared = cells.merge(counts.reset_index(), on=condition, how="left")
-        if not (compared.seeds == compared.baseline_seeds).all():
+        if not allow_partial and not (compared.seeds == compared.baseline_seeds).all():
             raise ValueError("baseline and compared methods must use identical seed sets")
         refs = refs[pair_keys + ["metric"]].rename(columns={"metric": "baseline_metric"})
         paired = frame.merge(refs, on=pair_keys, how="left", validate="many_to_one")
-        if paired.baseline_metric.isna().any():
+        if not allow_partial and paired.baseline_metric.isna().any():
             raise ValueError("baseline must cover the same conditions, metrics and seeds")
         paired["gap"] = paired.metric - paired.baseline_metric
-        gaps = paired.groupby(groups, dropna=False).gap.mean().reset_index()
+        gaps = paired.groupby(groups, dropna=False).gap.agg(gap="mean", paired_seeds="count").reset_index()
         joined = cells.merge(gaps, on=groups, validate="one_to_one")
     rng = np.random.default_rng(0)
     summaries = []
@@ -57,18 +57,21 @@ def aggregate_quality(frame: pd.DataFrame, baseline: str, n_bootstrap: int,
         gap = data.gap.dropna().to_numpy()
         summary.update(mean_quality=float(data["mean"].mean()), conditions=len(data),
                        paired_conditions=len(gap), gap_to_baseline=float(gap.mean()) if len(gap) else None,
-                       wins=int((gap > 0).sum()))
-        if len(gap):
+                       paired_seed_rows=int(data.paired_seeds.sum()),
+                       wins=int((gap > 0).sum()), coverage=frame.attrs["coverage"]["status"],
+                       gap_ci_low=None, gap_ci_high=None,
+                       task_grouped_ci_low=None, task_grouped_ci_high=None)
+        if len(gap) > 1:
             means = rng.choice(gap, size=(n_bootstrap, len(gap)), replace=True).mean(axis=1)
             summary["gap_ci_low"], summary["gap_ci_high"] = np.quantile(means, [0.025, 0.975])
             task_gaps = data.groupby("task").gap.mean().dropna().to_numpy()
-            task_means = rng.choice(task_gaps, size=(n_bootstrap, len(task_gaps)), replace=True).mean(axis=1)
-            summary["task_grouped_ci_low"], summary["task_grouped_ci_high"] = np.quantile(task_means, [0.025, 0.975])
+            if len(task_gaps) > 1:
+                task_means = rng.choice(task_gaps, size=(n_bootstrap, len(task_gaps)), replace=True).mean(axis=1)
+                summary["task_grouped_ci_low"], summary["task_grouped_ci_high"] = np.quantile(task_means, [0.025, 0.975])
         summaries.append(summary)
     seed_means = frame.groupby([*axes, "seed"], dropna=False).metric.mean().reset_index()
-    seed_summary = seed_means.groupby(axes, dropna=False).metric.agg(seed_sd="std").reset_index()
-    seed_summary["seed_sd"] = seed_summary.seed_sd.fillna(0.)
-    return cells, pd.DataFrame(summaries).merge(seed_summary, on=axes, validate="one_to_one")
+    seed_summary = seed_means.groupby(axes, dropna=False).metric.agg(seed_sd="std", seeds="count").reset_index()
+    return joined, pd.DataFrame(summaries).merge(seed_summary, on=axes, validate="one_to_one")
 
 
 def main() -> None:
@@ -77,6 +80,8 @@ def main() -> None:
     parser.add_argument("--baseline", default="less")
     parser.add_argument("--expected-grid", type=Path,
                         help="JSON list of planned cells, for external results without launch manifests.")
+    parser.add_argument("--allow-partial", action="store_true",
+                        help="Report completed cells and matched baseline seeds; save missing-cell counts.")
     parser.add_argument("--pool-timings", type=Path)
     parser.add_argument("--hf-manifest", type=Path)
     parser.add_argument("--baseline-per-peft-gpu-h", type=float,
@@ -94,7 +99,8 @@ def main() -> None:
         args.out_dir.mkdir(parents=True, exist_ok=True)
         if args.results:
             expected = json.loads(args.expected_grid.read_text()) if args.expected_grid else None
-            frame = result_frame(args.results, expected_grid=expected)
+            frame = result_frame(args.results, expected_grid=expected, allow_partial=args.allow_partial)
+            (args.out_dir / "coverage.json").write_text(json.dumps(frame.attrs["coverage"], indent=2) + "\n")
             (args.out_dir / "expected_grid.json").write_text(
                 json.dumps(frame.attrs["expected_grid"], indent=2) + "\n")
             cells, quality = aggregate_quality(frame, args.baseline, args.bootstrap_samples)
@@ -105,7 +111,6 @@ def main() -> None:
             config_axes = ["model", "budget", "method", "label_budget", "source_peft", "peft"]
             config_seeds = frame.groupby([*config_axes, "seed"]).metric.mean().reset_index()
             config_summary = config_seeds.groupby(config_axes).metric.agg(mean="mean", sd="std", seeds="count").reset_index()
-            config_summary["sd"] = config_summary.sd.fillna(0.)
             config_summary.to_csv(args.out_dir / "per_configuration.csv", index=False)
             # Baselines are compared on paired PEFT/task cells; no resampling of
             # task-native metrics with different numerical scales is performed.

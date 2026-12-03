@@ -16,7 +16,7 @@ sampled samples (design §13.2).
 Native and prompt families both support short-update calibration labels.
 Missing calibration labels fail unless --allow-uncalibrated-only is explicit.
 
-Per design §1.7 each cell repeats over `--seeds` (default 0 1 2). OOD stats and
+Per design §1.7 each cell repeats over `--seeds` (default 0; pass 0 1 2 for three seeds). OOD stats and
 the per-sample features are task/seed-independent and computed once.
 
 Example:

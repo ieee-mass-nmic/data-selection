@@ -120,8 +120,8 @@ def test_audit_rechecks_bound_manifest_after_clean_review(tmp_path, monkeypatch)
         validate_paper_data_artifacts(directory / "pool.jsonl", directory / "eval")
 
 
-def test_first_work_requests_current_strict_validation():
-    path = Path(__file__).resolve().parents[1] / "configs/pipeline/first_work.json"
+def test_paper_profile_requests_current_strict_validation():
+    path = Path(__file__).resolve().parents[1] / "configs/pipeline/paper.json"
     config = json.loads(path.read_text())["data"]
     assert config["strict_paper"] is True
     assert config["require_semantic_review"] is True

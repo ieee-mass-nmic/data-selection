@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from _common import (load_df, method_label, normalized_transfer, savefig,
+from _common import (load_df, method_label, normalized_transfer, savefig, seed_errorbars,
                      seed_macro_summary, select_panel)
 from pcu_select.experiments import PEFT_REGISTRY
 
@@ -106,8 +106,9 @@ def draw_performance(df, out_dir, name="E4b_per_config_perf.png"):
     fig, ax = plt.subplots(figsize=(max(7, 1.3 * len(configs)), 5))
     for i, method in enumerate(methods):
         values = stats[stats.method == method].set_index("peft").reindex(configs)
-        ax.bar(x + (i - (len(methods) - 1) / 2) * width, values["mean"], width,
-               yerr=values["std"].fillna(0), capsize=2, label=method_label(method))
+        positions = x + (i - (len(methods) - 1) / 2) * width
+        ax.bar(positions, values["mean"], width, label=method_label(method))
+        seed_errorbars(ax, positions, values, color="black", capsize=2)
     ax.set_xticks(x, configs, rotation=25, ha="right")
     ax.set_ylabel("task-native metric (%)")
     ax.set_title("E4: per-configuration performance")

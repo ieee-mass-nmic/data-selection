@@ -175,3 +175,14 @@ def test_seven_source_snapshot_reaches_actual_full_training(tmp_path):
     assert all(row["metric_name"] == "exact_match" for row in
                map(json.loads, (wd / "results.jsonl").read_text().splitlines()))
     validate_snapshot(Path(data["data"]["output_dir"]), manifest)
+
+
+def test_relaxed_protocol_still_rejects_confirmed_semantic_overlap(tmp_path):
+    config = request(tmp_path)
+    prepare_pipeline_data(config)
+    path = Path(config['data']['output_dir']) / 'provenance.json'
+    provenance = json.loads(path.read_text())
+    provenance['benchmark_neighbor_audit']['overlap_candidate_ids'] = ['confirmed-candidate']
+    path.write_text(json.dumps(provenance))
+    with pytest.raises(ValueError, match='confirmed benchmark overlaps'):
+        prepare_pipeline_data(config)
